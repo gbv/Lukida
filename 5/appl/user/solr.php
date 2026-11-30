@@ -496,6 +496,24 @@ class solr
     foreach ( $Filters as [$Command, $Filter] )  $this->addFilter($this->getFieldQuery($Command, $Filter));
     if ( isset($this->QueryArr["fq"]) )  $this->QueryArr["fq"] = array_values(array_unique($this->QueryArr["fq"]));
 
+    // Facetten-Filter aus dem Frontend
+    $Facets = isset($Search["facets"]) && is_array($Search["facets"]) ? $Search["facets"] : array();
+    if (!empty($Facets["format"]) && is_array($Facets["format"])) {
+      $Vals = array_values(array_filter(array_map("trim", $Facets["format"])));
+      if ($Vals) $this->addFilter("format_phy_str_mv:(\"" . implode("\" OR \"", $Vals) . "\")");
+    }
+    if (!empty($Facets["language"]) && is_array($Facets["language"])) {
+      $Vals = array_values(array_filter(array_map("trim", $Facets["language"])));
+      if ($Vals) $this->addFilter("language:(\"" . implode("\" OR \"", $Vals) . "\")");
+    }
+    $YearMin = (isset($Facets["yearmin"]) && is_numeric($Facets["yearmin"])) ? intval($Facets["yearmin"]) : null;
+    $YearMax = (isset($Facets["yearmax"]) && is_numeric($Facets["yearmax"])) ? intval($Facets["yearmax"]) : null;
+    if ($YearMin !== null || $YearMax !== null) {
+      $From = $YearMin ?? 785;
+      $To   = $YearMax ?? intval(date("Y") + 1);
+      $this->addFilter("publishDateSort:[{$From} TO {$To}]");
+    }
+
     $this->QueryArr["fl"][] = self::FL;
     if ( $SQuery )  $this->QueryArr["qf"][] = implode(" ", $this->gewichtungsFelder());
     $this->QueryArr["q"][] = $SQuery ? $SQuery : "*";

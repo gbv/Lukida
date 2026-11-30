@@ -24,6 +24,41 @@
       <div v-else class="container mx-auto px-4 py-8 max-w-5xl">
         <h1 v-if="results.length || hits > 0 || gesucht" class="sr-only">Suche</h1>
         <SearchBar @search="newSearch" :loading="loading" />
+        <div class="flex items-center gap-2 mb-2 mt-2">
+          <button class="btn btn-outline btn-sm h-9 min-h-9 gap-1" @click="filterOffen = !filterOffen">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z" /></svg>
+            Filter
+            <span v-if="filterAktiv" class="badge badge-primary badge-xs"></span>
+          </button>
+          <button v-if="filterAktiv" class="btn btn-ghost btn-sm h-9 min-h-9 text-xs" @click="filterZuruecksetzen">× Filter zurücksetzen</button>
+        </div>
+        <div v-if="filterOffen" class="card bg-base-200 p-4 mb-4 flex flex-wrap gap-6">
+          <div class="min-w-40">
+            <p class="font-semibold text-sm mb-2">Typ</p>
+            <label v-for="f in formatOptionen" :key="f.val" class="flex items-center gap-2 text-sm cursor-pointer mb-1">
+              <input type="checkbox" class="checkbox checkbox-sm checkbox-primary" :value="f.val" v-model="filterWerte.format" />
+              {{ f.label }}
+            </label>
+          </div>
+          <div class="min-w-40">
+            <p class="font-semibold text-sm mb-2">Sprache</p>
+            <label v-for="s in spracheOptionen" :key="s.val" class="flex items-center gap-2 text-sm cursor-pointer mb-1">
+              <input type="checkbox" class="checkbox checkbox-sm checkbox-primary" :value="s.val" v-model="filterWerte.language" />
+              {{ s.label }}
+            </label>
+          </div>
+          <div class="min-w-40">
+            <p class="font-semibold text-sm mb-2">Zeitraum</p>
+            <div class="flex items-center gap-2">
+              <input type="number" class="input input-bordered input-sm w-24" placeholder="Von" v-model.number="filterWerte.yearmin" min="785" />
+              <span class="text-sm">–</span>
+              <input type="number" class="input input-bordered input-sm w-24" placeholder="Bis" v-model.number="filterWerte.yearmax" max="2099" />
+            </div>
+          </div>
+          <div class="flex items-end">
+            <button class="btn btn-primary btn-sm h-9 min-h-9" @click="filterAnwenden">Anwenden</button>
+          </div>
+        </div>
         <p v-if="hits > 0" class="text-sm text-muted mb-4">{{ hits }} Treffer</p>
         <p v-else-if="gesucht && !loading && !fehler" class="mb-4">Keine Treffer für „{{ query }}“.</p>
         <p v-if="fehler" class="text-error mb-4">{{ fehler }}</p>
@@ -90,6 +125,56 @@ const selectedIndex = ref(-1)
 const inhalt        = ref(null)
 let   letzterFokus  = null
 
+// --- Filter ---
+const filterOffen    = ref(false)
+const filterWerte    = ref({ format: [], language: [], yearmin: null, yearmax: null })
+const filterAktiv    = computed(() =>
+  filterWerte.value.format.length > 0 ||
+  filterWerte.value.language.length > 0 ||
+  filterWerte.value.yearmin !== null ||
+  filterWerte.value.yearmax !== null
+)
+const formatOptionen = [
+  { val: 'Article',        label: 'Artikel' },
+  { val: 'Book',           label: 'Buch' },
+  { val: 'Serial Volume',  label: 'Zeitschriftenband' },
+  { val: 'Journal',        label: 'Zeitschrift' },
+  { val: 'Sound Recording',label: 'Tonträger' },
+  { val: 'Musical Score',  label: 'Musiknoten' },
+  { val: 'Microform',      label: 'Microform' },
+  { val: 'Map',            label: 'Karte' },
+  { val: 'Motion Picture', label: 'Film' },
+  { val: 'Monograph Series',label: 'Monographienreihe' },
+  { val: 'Manuscript',     label: 'Handschrift' },
+  { val: 'Projected Medium',label: 'Dias/Projektion' },
+  { val: 'Game',           label: 'Spiel' },
+  { val: 'Mixed Materials',label: 'Medienkombination' },
+  { val: 'Data Media',     label: 'Datenträger' },
+  { val: 'Picture',        label: 'Bild' },
+]
+const spracheOptionen = [
+  { val: 'German',   label: 'Deutsch' },
+  { val: 'English',  label: 'Englisch' },
+  { val: 'French',   label: 'Französisch' },
+  { val: 'Spanish',  label: 'Spanisch' },
+  { val: 'Italian',  label: 'Italienisch' },
+  { val: 'Russian',  label: 'Russisch' },
+  { val: 'Latin',    label: 'Latein' },
+  { val: 'Dutch',    label: 'Niederländisch' },
+  { val: 'Polish',   label: 'Polnisch' },
+  { val: 'Chinese',  label: 'Chinesisch' },
+  { val: 'Japanese', label: 'Japanisch' },
+  { val: 'Portuguese', label: 'Portugiesisch' },
+]
+function filterZuruecksetzen() {
+  filterWerte.value = { format: [], language: [], yearmin: null, yearmax: null }
+}
+function filterAnwenden() {
+  start.value = 0; results.value = []
+  hits.value = 0; allLoaded.value = false; fehler.value = ''
+  doSearch()
+}
+
 
 const TITEL = { search: 'Suche', account: 'Mein Konto', favs: 'Favoriten', history: 'Suchverlauf', info: 'Infoseite' }
 watch(currentView, v => { document.title = TITEL[v] + ' – ' + APP_TITLE }, { immediate: true })
@@ -152,6 +237,7 @@ function saveToHistory(q) {
 }
 function newSearch(q) {
   if (!q?.trim()) return
+  filterZuruecksetzen()
   query.value = q; start.value = 0; results.value = []
   hits.value = 0; allLoaded.value = false; fehler.value = ''
   currentView.value = 'search'
@@ -168,6 +254,12 @@ async function doSearch() {
       area:    'catalog',
       search:  { query: query.value, type: 'lukida' },
       display: { bib: true, items: true },
+      facets:  {
+        format:   filterWerte.value.format,
+        language: filterWerte.value.language,
+        ...(filterWerte.value.yearmin !== null ? { yearmin: filterWerte.value.yearmin } : {}),
+        ...(filterWerte.value.yearmax !== null ? { yearmax: filterWerte.value.yearmax } : {}),
+      },
       start:   start.value, limit: pageSize
     })
     if (data.code === 'indexbusy') {
