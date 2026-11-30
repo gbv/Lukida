@@ -20,3 +20,17 @@
 ### Infrastructure
 - VHost-Pfade auf `/home/ali/lukida/` aktualisiert (war: `lukida-light`)
 - Solr-10-Kompatibilitätstest gestartet (`solr10test_lukida`-Index)
+
+## [Unreleased] – 2026-11-30
+
+### Added
+- Filter-Panel in der Suche: Typ (Format), Sprache und Zeitraum (Von/Bis)
+- Filter-Button öffnet/schließt das Panel; aktive Filter werden mit Badge angezeigt
+- „Filter zurücksetzen"-Button erscheint bei aktiven Filtern
+- Filter werden bei neuer Suchanfrage automatisch zurückgesetzt
+
+### Changed
+- `solr.php`: facets aus dem Frontend werden als `fq`-Filter an Solr übergeben
+  (`format_phy_str_mv`, `language`, `publishDateSort` range)
+- Sprachliste und Formatliste basieren jetzt auf echten Solr-Feldwerten
+  (z.B. `German`, `English`, `Book`, `Article`, `Serial Volume` …)
